@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="bn"><head><base target="_top"><?!= include('Styles'); ?></head>
+<body>
+<header class="topbar"><a class="brand" href="#"><span class="logo">🐓</span><span><b>MD TUSHER CHICKEN FARM</b><small>Digital Poultry Management</small></span></a><nav><a href="#farm">খামার</a><a href="#batches">ব্যাচ</a><a href="#gallery">গ্যালারি</a><button class="btn outline" id="openLogin">Admin Login</button></nav></header>
+<main>
+<section class="hero"><div><span class="eyebrow">OUR FARM • OUR RECORDS</span><h1>প্রতিটি মুরগির<br><em>নিজস্ব পরিচয় ও হিসাব</em></h1><p>মুরগির পরিচিতি, ব্যাচ, স্বাস্থ্য, ডিম উৎপাদন ও খামারের আয়-ব্যয়ের ডিজিটাল ব্যবস্থাপনা।</p><a class="btn primary" href="#farm">খামারের তথ্য দেখুন</a></div><div class="hero-art"><div class="sun"></div><div class="hen">🐓</div><span class="hero-label">Healthy • Traceable • Organized</span></div></section>
+<section class="section" id="farm"><div class="section-head"><div><span class="eyebrow">PUBLIC FARM PROFILE</span><h2>প্রকাশিত মুরগির তালিকা</h2></div><span id="chickenCount" class="muted">লোড হচ্ছে...</span></div><div id="publicChickens" class="cards"><div class="empty">তথ্য লোড হচ্ছে...</div></div></section>
+<section class="section pale" id="batches"><div class="section-head"><div><span class="eyebrow">BATCH OVERVIEW</span><h2>প্রকাশিত ব্যাচ</h2></div></div><div id="publicBatches" class="cards"><div class="empty">লোড হচ্ছে...</div></div></section>
+<section class="section" id="gallery"><div class="section-head"><div><span class="eyebrow">FARM MOMENTS</span><h2>খামারের গ্যালারি</h2></div></div><div id="publicGallery" class="gallery"><div class="empty">প্রকাশিত ছবি এখানে দেখা যাবে।</div></div></section>
+</main><footer><b>MD TUSHER CHICKEN FARM</b><span>Boliyarpur, Savar, Dhaka, Bangladesh</span><small>© <span id="year"></span> • Farm records & public profile</small></footer>
+
+<div class="modal hidden" id="loginModal"><div class="modal-box narrow"><button class="close" data-close="loginModal">×</button><span class="eyebrow">SECURE OWNER ACCESS</span><h2>Admin Login</h2><p class="muted">এই অংশটি শুধু খামারের Admin-এর জন্য।</p><form id="loginForm"><label>Admin Password<input id="password" type="password" required minlength="1" autocomplete="current-password" placeholder="পাসওয়ার্ড লিখুন"></label><button class="btn primary full">নিরাপদে Login করুন</button><p id="loginError" class="error"></p></form></div></div>
+
+<div class="modal hidden" id="adminModal"><div class="modal-box admin"><div class="admin-head"><div><span class="eyebrow">PRIVATE MANAGEMENT</span><h2>Farm Admin Dashboard</h2></div><button class="btn outline" id="logout">Logout</button><button class="close" data-close="adminModal">×</button></div>
+<div class="tabs"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="chickens">মুরগি</button><button class="tab" data-tab="batches">ব্যাচ</button><button class="tab" data-tab="ledger">আয়-ব্যয়</button><button class="tab" data-tab="health">স্বাস্থ্য</button></div>
+<section class="pane active" id="pane-overview"><div id="stats" class="stats"></div><div class="panel"><h3>সাম্প্রতিক হিসাব</h3><div id="recent"></div></div></section>
+<section class="pane" id="pane-chickens"><div class="panel"><div class="panel-head"><h3>মুরগির রেকর্ড</h3><button class="btn primary" data-new="chickens">+ নতুন মুরগি</button></div><div id="table-chickens" class="table-wrap"></div></div></section>
+<section class="pane" id="pane-batches"><div class="panel"><div class="panel-head"><h3>ব্যাচ ম্যানেজমেন্ট</h3><button class="btn primary" data-new="batches">+ নতুন ব্যাচ</button></div><div id="table-batches" class="table-wrap"></div></div></section>
+<section class="pane" id="pane-ledger"><div class="panel"><div class="panel-head"><h3>ডিজিটাল খাতা</h3><button class="btn primary" data-new="ledger">+ হিসাব যোগ</button></div><div id="ledgerStats" class="stats"></div><div id="table-ledger" class="table-wrap"></div></div></section>
+<section class="pane" id="pane-health"><div class="panel"><div class="panel-head"><h3>স্বাস্থ্য ও ভ্যাকসিন রেকর্ড</h3><button class="btn primary" data-new="health">+ রেকর্ড যোগ</button></div><div id="table-health" class="table-wrap"></div></div></section>
+</div></div>
+
+<div class="modal hidden" id="recordModal"><div class="modal-box formbox"><button class="close" data-close="recordModal">×</button><span class="eyebrow">FARM RECORD</span><h2 id="formTitle">নতুন রেকর্ড</h2><form id="recordForm"><div id="fields" class="form-grid"></div><label class="upload">ছবি / হিসাবের কাগজ / PDF<input id="files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"><small>একাধিক ছবি বা PDF যোগ করা যাবে। প্রতিটি ফাইল ৫ MB-এর মধ্যে রাখুন।</small></label><label class="check"><input id="publicCheck" type="checkbox"> Public Website-এ প্রকাশ করুন</label><button class="btn primary full">সংরক্ষণ করুন</button><p id="formError" class="error"></p></form></div></div>
+<div id="toast" class="toast"></div>
+<?!= include('Client'); ?>
+</body></html>

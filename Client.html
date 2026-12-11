@@ -1,0 +1,47 @@
+<script>
+const S={token:sessionStorage.getItem('mtcf_admin_session')||'',data:{chickens:[],batches:[],ledger:[],health:[]},type:null,index:null};
+const $=id=>document.getElementById(id);
+const schema={
+ chickens:[['id','Chicken ID','text',1],['name','মুরগির নাম','text'],['breed','জাত','text'],['sex','লিঙ্গ','select',['মোরগ','মুরগি','অজানা']],['batchId','Batch ID','text'],['birthDate','জন্মতারিখ','date'],['acquiredDate','ক্রয়ের তারিখ','date'],['price','ক্রয়মূল্য (৳)','number'],['weight','ওজন (গ্রাম)','number'],['motherId','মায়ের Chicken ID','text'],['fatherId','বাবার Chicken ID','text'],['status','অবস্থা','select',['জীবিত','বিক্রি','মৃত']],['notes','বিশেষ বৈশিষ্ট্য / নোট','textarea']],
+ batches:[['id','Batch ID','text',1],['name','ব্যাচের নাম','text'],['breed','জাত','text'],['startDate','শুরুর তারিখ','date'],['initialCount','শুরুর মুরগির সংখ্যা','number'],['notes','বিবরণ','textarea']],
+ ledger:[['date','তারিখ','date',1],['type','ধরন','select',['আয়','ব্যয়']],['category','হিসাবের খাত','text',1],['amount','টাকার পরিমাণ','number',1],['batchId','Batch ID','text'],['chickenId','Chicken ID','text'],['description','বিবরণ','textarea']],
+ health:[['date','তারিখ','date',1],['chickenId','Chicken ID','text',1],['kind','রেকর্ডের ধরন','select',['ভ্যাকসিন','চিকিৎসা','ওজন','পর্যবেক্ষণ']],['title','রোগ / ভ্যাকসিন / বিষয়','text',1],['medicine','ওষুধ / ভ্যাকসিন','text'],['nextDate','পরবর্তী তারিখ','date'],['notes','নোট','textarea']]
+};
+function call(name,...args){return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(new Error(e.message||e)))[name](...args))}
+function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2500)}
+function modal(id,on=true){$(id).classList.toggle('hidden',!on)}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>modal(b.dataset.close,false));
+$('year').textContent=new Date().getFullYear();
+$('openLogin').onclick=()=>modal('loginModal');
+$('loginForm').onsubmit=async e=>{e.preventDefault();$('loginError').textContent='';try{const r=await call('login',$('password').value);S.token=r.token;sessionStorage.setItem('mtcf_admin_session',S.token);$('password').value='';modal('loginModal',false);await loadAdmin();modal('adminModal')}catch(err){$('loginError').textContent=err.message}};
+$('logout').onclick=async()=>{try{await call('logout',S.token)}catch(e){}S.token='';sessionStorage.removeItem('mtcf_admin_session');modal('adminModal',false);toast('Logout হয়েছে')};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.pane').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('pane-'+b.dataset.tab).classList.add('active')});
+document.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>openForm(b.dataset.new));
+function renderCard(x){const photo=(x.photoUrls&&x.photoUrls[0])||x.photoUrl||'';return `<article class="farm-card">${photo?`<img src="${esc(photo)}" alt="${esc(x.name||x.id)}">`:''}<div class="body"><h3>${esc(x.name||x.id||x.name)}</h3><p>${esc(x.id||'')}</p><p>${esc(x.breed||x.notes||'')}</p><span class="pill">${esc(x.sex||x.status||'খামার')}</span>${x.batchId?`<span class="pill">${esc(x.batchId)}</span>`:''}</div></article>`}
+async function loadPublic(){try{const d=await call('getPublicData');$('chickenCount').textContent=(d.chickens||[]).length+'টি প্রকাশিত রেকর্ড';$('publicChickens').innerHTML=d.chickens.length?d.chickens.map(renderCard).join(''):'<div class="empty">এখনো কোনো মুরগির তথ্য প্রকাশ করা হয়নি।</div>';$('publicBatches').innerHTML=d.batches.length?d.batches.map(renderCard).join(''):'<div class="empty">এখনো কোনো ব্যাচ প্রকাশ করা হয়নি।</div>';$('publicGallery').innerHTML=d.gallery.length?d.gallery.map(p=>`<img src="${esc(p.url)}" alt="${esc(p.name)}">`).join(''):'<div class="empty">প্রকাশিত ছবি এখানে দেখা যাবে।</div>'}catch(e){$('publicChickens').innerHTML='<div class="empty">তথ্য লোড করা যায়নি। Apps Script deployment ও authorization পরীক্ষা করুন।</div>'}}
+function makeTable(type,cols){const rows=S.data[type];if(!rows.length)return '<div class="empty">কোনো রেকর্ড নেই।</div>';return `<table><thead><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>Public</th><th>Action</th></tr></thead><tbody>${rows.map((r,i)=>`<tr>${cols.map(c=>`<td>${esc(r[c[0]]??'—')}</td>`).join('')}<td>${r.isPublic?'হ্যাঁ':'না'}</td><td class="actions"><button data-edit="${type}:${i}">Edit</button><button data-pub="${type}:${i}">${r.isPublic?'Unpublish':'Publish'}</button><button class="danger" data-del="${type}:${i}">Delete</button></td></tr>`).join('')}</tbody></table>`}
+async function loadAdmin(){const d=await call('getAdminData',S.token);S.data=d;renderAdmin()}
+function renderAdmin(){
+ const income=S.data.ledger.filter(x=>x.type==='আয়').reduce((a,x)=>a+Number(x.amount||0),0),expense=S.data.ledger.filter(x=>x.type==='ব্যয়').reduce((a,x)=>a+Number(x.amount||0),0);
+ $('stats').innerHTML=[['মোট মুরগি',S.data.chickens.length],['মোট ব্যাচ',S.data.batches.length],['মোট আয়','৳'+income],['লাভ / ক্ষতি','৳'+(income-expense)]].map(x=>`<div class="stat"><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
+ $('ledgerStats').innerHTML=[['মোট আয়','৳'+income],['মোট ব্যয়','৳'+expense],['নিট','৳'+(income-expense)]].map(x=>`<div class="stat"><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
+ $('table-chickens').innerHTML=makeTable('chickens',[['id','Chicken ID'],['name','নাম'],['breed','জাত'],['sex','লিঙ্গ'],['status','অবস্থা']]);
+ $('table-batches').innerHTML=makeTable('batches',[['id','Batch ID'],['name','ব্যাচ'],['breed','জাত'],['initialCount','শুরুর সংখ্যা']]);
+ $('table-ledger').innerHTML=makeTable('ledger',[['date','তারিখ'],['type','ধরন'],['category','খাত'],['amount','টাকা']]);
+ $('table-health').innerHTML=makeTable('health',[['date','তারিখ'],['chickenId','Chicken ID'],['kind','ধরন'],['title','বিষয়'],['nextDate','পরবর্তী তারিখ']]);
+ $('recent').innerHTML=S.data.ledger.slice(-5).reverse().map(x=>`<p>${esc(x.date)} • ${esc(x.category)} • ৳${esc(x.amount)}</p>`).join('')||'এখনো কোনো হিসাব নেই।';
+ document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const [t,i]=b.dataset.edit.split(':');openForm(t,+i)});
+ document.querySelectorAll('[data-pub]').forEach(b=>b.onclick=async()=>{const [t,i]=b.dataset.pub.split(':');const r={...S.data[t][+i],isPublic:!S.data[t][+i].isPublic};try{await call('saveRecord',S.token,t,r);await loadAdmin();await loadPublic();toast('Public status পরিবর্তন হয়েছে')}catch(e){toast(e.message)}});
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const [t,i]=b.dataset.del.split(':');if(!confirm('এই রেকর্ড মুছে ফেলবেন?'))return;try{await call('deleteRecord',S.token,t,S.data[t][+i]._rowId);await loadAdmin();await loadPublic();toast('রেকর্ড মুছে ফেলা হয়েছে')}catch(e){toast(e.message)}});
+}
+function openForm(type,index=null){S.type=type;S.index=index;const r=index===null?{}:S.data[type][index];$('formTitle').textContent=(index===null?'নতুন ':'সম্পাদনা: ')+({chickens:'মুরগি',batches:'ব্যাচ',ledger:'হিসাব',health:'স্বাস্থ্য'}[type]);$('publicCheck').checked=!!r.isPublic;$('formError').textContent='';
+ $('fields').innerHTML=schema[type].map(([key,label,kind,extra])=>{let req=extra===1?'required':'';let el=kind==='textarea'?`<textarea name="${key}">${esc(r[key]||'')}</textarea>`:kind==='select'?`<select name="${key}">${extra.map(o=>`<option ${r[key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input name="${key}" type="${kind}" value="${esc(r[key]??'')}" ${req} ${key==='id'&&index!==null?'readonly':''}>`;return `<label>${label}${el}</label>`}).join('');$('files').value='';modal('recordModal')}
+function readFile(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(file)})}
+$('recordForm').onsubmit=async e=>{e.preventDefault();$('formError').textContent='';const type=S.type,old=S.index===null?{}:S.data[type][S.index],record=Object.fromEntries(new FormData(e.target).entries());record._rowId=old._rowId||'';record.isPublic=$('publicCheck').checked;record.photoUrls=[...(old.photoUrls||((old.photoUrl)?[old.photoUrl]:[]))];record.driveFileIds=[...(old.driveFileIds||((old.driveFileId)?[old.driveFileId]:[]))];
+ try{const files=[...$('files').files];for(const f of files){const data=await readFile(f);const up=await call('uploadFile',S.token,{name:f.name,mimeType:f.type,data});record.photoUrls.push(up.url);record.driveFileIds.push(up.fileId)}if(record.photoUrls.length){record.photoUrl=record.photoUrls[0];record.driveFileId=record.driveFileIds[0]}else{delete record.photoUrls;delete record.driveFileIds;delete record.photoUrl;delete record.driveFileId}
+ await call('saveRecord',S.token,type,record);modal('recordModal',false);e.target.reset();await loadAdmin();await loadPublic();toast('রেকর্ড সফলভাবে সংরক্ষণ হয়েছে')
+ }catch(err){$('formError').textContent=err.message}};
+loadPublic();
+if(S.token){loadAdmin().then(()=>modal('adminModal')).catch(()=>{S.token='';sessionStorage.removeItem('mtcf_admin_session')})}
+</script>
